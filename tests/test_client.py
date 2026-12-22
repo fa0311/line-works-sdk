@@ -247,7 +247,7 @@ async def test_unknown_notification_type_is_still_dispatched(
     client = make_client()
     received: list[MQTTPacket] = []
     client.add_trace_func(PacketType.PUBLISH, lambda w, p: received.append(p))
-    ws.push(CONNACK_OK, build_publish({"nType": 27}))
+    ws.push(CONNACK_OK, build_publish({"nType": 999}))
     await run_until(client, ws)
     assert len(received) == 1
 

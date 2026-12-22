@@ -99,6 +99,6 @@ def test_invalid_payload_raises_parse_exception() -> None:
     packet = MQTTPacket.parse_from_bytes(build_publish(b"\xff\xfe"))
     with pytest.raises(PacketParseException):
         packet.publish_payload
-    packet = MQTTPacket.parse_from_bytes(build_publish({"nType": 27}))
+    packet = MQTTPacket.parse_from_bytes(build_publish({"nType": 999}))
     with pytest.raises(PacketParseException):
         packet.payload
