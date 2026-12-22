@@ -174,6 +174,10 @@ class LineWorks(BaseModel, TalkApi):
 
         j: dict = r.json()
         if j.get("accessUrl"):
+            # NEO_SES is issued for 24 hours: the session would drop it and
+            # uploads get 401, while the API client keeps sending it
+            for cookie in self.session.cookies:
+                cookie.expires = None
             return
 
         if with_default_cookie:
