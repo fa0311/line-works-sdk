@@ -1,12 +1,14 @@
 import io
 import json
+from mimetypes import guess_type
 from os import makedirs
 from os.path import exists
 from os.path import join as path_join
 from pathlib import Path
 from time import time
 from typing import Any, Optional
-from urllib.parse import urljoin
+from unicodedata import normalize
+from urllib.parse import quote, urljoin
 
 from PIL import Image
 from pydantic import BaseModel, Field, PrivateAttr
@@ -16,7 +18,7 @@ from line_works import config
 from line_works.decorator import save_cookie
 from line_works.enums.message_type import MessageType
 from line_works.enums.yes_no_option import YesNoOption
-from line_works.exceptions import LoginException
+from line_works.exceptions import LoginException, UploadException
 from line_works.http import (
     DEFAULT_TIMEOUT,
     TimeoutTalkApiClient,
@@ -247,6 +249,9 @@ class LineWorks(BaseModel, TalkApi):
         file_name: str,
         extras: ResourceExtras,
     ) -> UploadResouceResponse:
+        # the web client sends encodeURIComponent(name) everywhere
+        file_name = quote(normalize("NFC", file_name), safe="!~*'()")
+        extras.filename = file_name
         res = self.issue_resource_path(
             issue_resource_path_request=IssueResourcePathRequest(
                 channel_no=to,
@@ -274,7 +279,7 @@ class LineWorks(BaseModel, TalkApi):
             "x-type": str(msg_type),
             "x-callerno": str(self.contact_no),
             "x-channelno": str(to),
-            "x-extras": extras.model_dump_json(),
+            "x-extras": extras.to_json(),
             "x-ocn": "1",
             "x-tid": str(int(time() * 1000)),
         }
@@ -286,11 +291,20 @@ class LineWorks(BaseModel, TalkApi):
                 "writeMode": "overwrite",
                 "isMakethumbnail": "true",
             },
-            files={"file": resource_bytes},
+            files={
+                "file": (
+                    file_name,
+                    resource_bytes,
+                    guess_type(file_name)[0] or "application/octet-stream",
+                )
+            },
             headers=headers,
         )
         response.raise_for_status()
-        return UploadResouceResponse.model_validate(response.json())
+        body = response.json()
+        if body.get("message") != "success":
+            raise UploadException(f"upload refused: {body}")
+        return UploadResouceResponse.model_validate(body)
 
     def send_image_message(
         self, to: int, channel_type: ChannelType, image_file_path: str

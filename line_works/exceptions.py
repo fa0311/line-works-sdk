@@ -8,3 +8,7 @@ class LogicException(LineWorksException):
 
 class LoginException(LineWorksException):
     pass
+
+
+class UploadException(LineWorksException):
+    pass
