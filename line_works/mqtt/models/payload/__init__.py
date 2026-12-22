@@ -17,4 +17,6 @@ NOTIFICATION_TYPE_MODEL_MAPPING: dict[int, Type[PayloadTypes]] = {
     NotificationType.NOTIFICATION_BADGE.value: BadgePayload,
     NotificationType.NOTIFICATION_SERVICE.value: ServicePayload,
     NotificationType.NOTIFICATION_FILE.value: MessagePayload,
+    # replies made in the LINE app arrive as 27, with referenceMessageInfo
+    NotificationType.NOTIFICATION_LOCATION_EMOJI.value: MessagePayload,
 }
